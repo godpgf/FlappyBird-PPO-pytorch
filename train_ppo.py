@@ -41,9 +41,13 @@ def get_args():
     parser.add_argument("--init_flap_prob", type=float, default=0.2,
                         help="初始策略扇翅概率（对齐对照 80% 不扇 / 20% 扇）")
     parser.add_argument("--fps", type=int, default=0,
-                        help="游戏帧率；0=不限帧（训练最快），观看效果可设 30")
+                        help="游戏帧率；0=不限帧（训练最快），观看效果可设 30；--eval 时默认 30")
     parser.add_argument("--fresh", action="store_true",
                         help="忽略已有模型，从头训练")
+    parser.add_argument("--eval", action="store_true",
+                        help="推理模式：加载已训模型播放游戏，不训练")
+    parser.add_argument("--episodes", type=int, default=10,
+                        help="推理模式下播放局数；0 表示一直玩直到手动退出")
 
     args = parser.parse_args()
     return args
@@ -108,6 +112,66 @@ def save_shared_checkpoint(model, optimizer, opt, step, max_reward):
     torch.save(payload, os.path.join(opt.saved_path, "flappy_bird_ppo"))
     torch.save(payload, actor_ckpt_path(opt.saved_path))
     torch.save(payload, critic_ckpt_path(opt.saved_path))
+
+
+def load_eval_checkpoint(model, saved_path, device):
+    """仅加载权重用于推理；优先 shared checkpoint。"""
+    candidates = [
+        os.path.join(saved_path, "flappy_bird_ppo"),
+        actor_ckpt_path(saved_path),
+    ]
+    for path in candidates:
+        if not os.path.isfile(path):
+            continue
+        ckpt = torch.load(path, map_location=device)
+        if isinstance(ckpt, dict) and "net" in ckpt:
+            model.load_state_dict(ckpt["net"])
+        else:
+            model.load_state_dict(ckpt)
+        step = int(ckpt.get("step", ckpt.get("iter", 0))) if isinstance(ckpt, dict) else 0
+        max_reward = float(ckpt.get("max_reward", 0.0)) if isinstance(ckpt, dict) else 0.0
+        print("Loaded PPO checkpoint {} (step={}, max_reward={:.2f})".format(
+            path, step, max_reward))
+        return True
+    return False
+
+
+def evaluate(opt):
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = ActorCritic().to(device)
+    if not load_eval_checkpoint(model, opt.saved_path, device):
+        raise FileNotFoundError(
+            "No PPO checkpoint found under {}. Train first or pass --saved_path.".format(
+                opt.saved_path))
+
+    model.eval()
+    fps = opt.fps if opt.fps > 0 else 30
+    FlappyBird.fps = fps
+    game_state = FlappyBird("ppo-eval")
+    state, _, _ = game_state.step(0)
+
+    episode = 0
+    episode_return = 0.0
+    episode_len = 0
+    print("Eval mode: fps={}, episodes={} (Ctrl+C to quit)".format(
+        fps, "inf" if opt.episodes <= 0 else opt.episodes))
+
+    try:
+        while opt.episodes <= 0 or episode < opt.episodes:
+            with torch.no_grad():
+                logits = model.act_logits(state)
+                action = int(torch.argmax(logits, dim=1).item())
+            state, reward, terminal = game_state.step(action)
+            episode_return += reward
+            episode_len += 1
+            if terminal:
+                episode += 1
+                print("Episode {}: return={:.2f}, len={}".format(
+                    episode, episode_return, episode_len))
+                episode_return = 0.0
+                episode_len = 0
+    except KeyboardInterrupt:
+        print("\nEval interrupted.")
 
 
 class ActorCritic(nn.Module):
@@ -296,4 +360,7 @@ def train(opt):
 
 if __name__ == "__main__":
     opt = get_args()
-    train(opt)
+    if opt.eval:
+        evaluate(opt)
+    else:
+        train(opt)

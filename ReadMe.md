@@ -24,12 +24,6 @@ python train_ppo.py
 python train_ppo.py --fresh
 ```
 
-限帧观看效果：
-
-```bash
-python train_ppo.py --fps 30
-```
-
 ### DQN
 
 ```bash
@@ -42,11 +36,23 @@ python train_dqn.py
 python train_dqn.py --fresh
 ```
 
-限帧观看效果：
+## 推理 / 观看
+
+加载 `trained_models/` 中已保存的模型，用贪心策略播放（默认 30 FPS）。
 
 ```bash
-python train_dqn.py --fps 30
+# PPO
+python train_ppo.py --eval
+
+# DQN
+python train_dqn.py --eval
+
+# 指定局数 / 帧率；--episodes 0 表示一直玩
+python train_ppo.py --eval --episodes 5 --fps 30
+python train_dqn.py --eval --episodes 0 --fps 60
 ```
+
+按 `Ctrl+C` 可随时退出。
 
 ## 参数说明
 
@@ -68,8 +74,10 @@ python train_dqn.py --fps 30
 | `--init_flap_prob` | `0.2` | 初始策略扇翅概率 |
 | `--log_path` | `tensorboard_ppo` | TensorBoard 日志目录 |
 | `--saved_path` | `trained_models` | 模型保存目录 |
-| `--fps` | `0` | 游戏帧率；`0` 不限帧（训练最快） |
+| `--fps` | `0` | 游戏帧率；`0` 不限帧（训练最快）；`--eval` 时未指定则用 30 |
 | `--fresh` | `False` | 忽略已有模型，从头训练 |
+| `--eval` | `False` | 推理模式：加载模型播放，不训练 |
+| `--episodes` | `10` | 推理局数；`0` 表示一直玩 |
 
 示例：
 
@@ -95,8 +103,10 @@ python train_ppo.py --num_iters 500000 --batch_size 512 --fps 0 --fresh
 | `--target_update_freq` | `1000` | 目标网络硬更新间隔（步） |
 | `--log_path` | `tensorboard_dqn` | TensorBoard 日志目录 |
 | `--saved_path` | `trained_models` | 模型保存目录 |
-| `--fps` | `0` | 游戏帧率；`0` 不限帧（训练最快） |
+| `--fps` | `0` | 游戏帧率；`0` 不限帧（训练最快）；`--eval` 时未指定则用 30 |
 | `--fresh` | `False` | 忽略已有模型，从头训练 |
+| `--eval` | `False` | 推理模式：加载模型播放，不训练 |
+| `--episodes` | `10` | 推理局数；`0` 表示一直玩 |
 
 示例：
 

@@ -60,9 +60,13 @@ def get_args():
     parser.add_argument("--log_path", type=str, default="tensorboard_dqn")
     parser.add_argument("--saved_path", type=str, default="trained_models")
     parser.add_argument("--fps", type=int, default=0,
-                        help="游戏帧率；0=不限帧（训练最快），观看效果可设 30")
+                        help="游戏帧率；0=不限帧（训练最快），观看效果可设 30；--eval 时默认 30")
     parser.add_argument("--fresh", action="store_true",
                         help="忽略已有模型，从头训练")
+    parser.add_argument("--eval", action="store_true",
+                        help="推理模式：加载已训模型播放游戏，不训练")
+    parser.add_argument("--episodes", type=int, default=10,
+                        help="推理模式下播放局数；0 表示一直玩直到手动退出")
 
     args = parser.parse_args()
     return args
@@ -128,6 +132,66 @@ def save_dqn_checkpoint(model, target_q_net, optimizer, opt, iter, epsilon, max_
         "epsilon": epsilon,
         "max_reward": max_reward,
     }, path)
+
+
+def load_eval_dqn_checkpoint(model, saved_path, device):
+    """仅加载权重用于推理。"""
+    path = dqn_ckpt_path(saved_path)
+    if not os.path.isfile(path):
+        return False
+    ckpt = torch.load(path, map_location=device)
+    if isinstance(ckpt, dict) and "model" in ckpt:
+        model.load_state_dict(ckpt["model"])
+        iter_ = int(ckpt.get("iter", 0))
+        max_reward = float(ckpt.get("max_reward", 0.0))
+    elif isinstance(ckpt, nn.Module):
+        model.load_state_dict(ckpt.state_dict())
+        iter_, max_reward = 0, 0.0
+    elif isinstance(ckpt, dict):
+        model.load_state_dict(ckpt)
+        iter_, max_reward = 0, 0.0
+    else:
+        return False
+    print("Loaded DQN checkpoint {} (iter={}, max_reward={:.2f})".format(
+        path, iter_, max_reward))
+    return True
+
+
+def evaluate(opt):
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = DeepQNetwork().to(device)
+    if not load_eval_dqn_checkpoint(model, opt.saved_path, device):
+        raise FileNotFoundError(
+            "No DQN checkpoint found at {}. Train first or pass --saved_path.".format(
+                dqn_ckpt_path(opt.saved_path)))
+
+    model.eval()
+    fps = opt.fps if opt.fps > 0 else 30
+    FlappyBird.fps = fps
+    game_state = FlappyBird("dqn-eval")
+    state, _, _ = game_state.step(0)
+
+    episode = 0
+    episode_return = 0.0
+    episode_len = 0
+    print("Eval mode: fps={}, episodes={} (Ctrl+C to quit)".format(
+        fps, "inf" if opt.episodes <= 0 else opt.episodes))
+
+    try:
+        while opt.episodes <= 0 or episode < opt.episodes:
+            with torch.no_grad():
+                action = int(model(state).argmax().item())
+            state, reward, terminal = game_state.step(action)
+            episode_return += reward
+            episode_len += 1
+            if terminal:
+                episode += 1
+                print("Episode {}: return={:.2f}, len={}".format(
+                    episode, episode_return, episode_len))
+                episode_return = 0.0
+                episode_len = 0
+    except KeyboardInterrupt:
+        print("\nEval interrupted.")
 
 
 def train(opt):
@@ -250,4 +314,7 @@ def train(opt):
 
 if __name__ == "__main__":
     opt = get_args()
-    train(opt)
+    if opt.eval:
+        evaluate(opt)
+    else:
+        train(opt)
