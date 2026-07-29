@@ -183,7 +183,9 @@ class ActorCritic(nn.Module):
         self.conv2 = nn.Sequential(nn.Conv2d(32, 64, kernel_size=4, stride=2), nn.ReLU(inplace=True))
         self.conv3 = nn.Sequential(nn.Conv2d(64, 64, kernel_size=3, stride=1), nn.ReLU(inplace=True))
         self.fc = nn.Sequential(nn.Linear(7 * 7 * 64, 512), nn.ReLU(inplace=True))
+        # Actor：将状态特征映射为 2 个动作（不扇翅 / 扇翅）的 logits
         self.policy = nn.Linear(512, 2)
+        # Critic：估计当前状态（图片）的期望回报 V(s)
         self.value = nn.Linear(512, 1)
 
     def encode(self, x):
@@ -237,12 +239,23 @@ def ppo_update(opt, model, optimizer, batch, device):
 
     with torch.no_grad():
         # terminal 时 next_state 是重置开局帧（与 DQN 相同），必须用 (1-dones) 屏蔽
-        v_s = model.values(states)
-        v_sp = model.values(next_states)
+        v_s = model.values(states)       # Critic：当前状态价值 V(s)
+        v_sp = model.values(next_states) # Critic：下一状态价值 V(s')
+        # 单步 TD 目标：r + γ V(s')（终止步 γ 项置 0）
         td_target_step = rewards + opt.gamma * v_sp * (1 - dones)
+        # δ_t = r + γV(s') - V(s)：单步 TD 误差。
+        # 正 δ 表示「实际回报高于 Critic 预期」，该步动作相对更好；反之更差。
+        # 它是 GAE 的基本积木，单独用 δ 当 advantage 方差小但偏差大（只看一步）。
         td_delta = td_target_step - v_s
+        # GAE：A_t = Σ (γλ)^k δ_{t+k}，把未来多步 TD 误差折回当前。
+        # λ 在偏差与方差间折中：λ→0 近似单步，λ→1 更接近蒙特卡洛整段回报。
+        # 动机：FlappyBird 奖励稀疏，单步 δ 信用分配太短；整段回报又噪声大，GAE 是折中。
         advantage = compute_advantage(opt.gamma, opt.lmbda, td_delta, dones).to(device)
+        # Critic 回归目标：Ĝ_t = A_t + V(s)。用 GAE 优势「纠正」旧价值，得到更稳的回报估计，
+        # 而不是直接用蒙特卡洛回报（方差大）或纯单步 TD 目标（偏差大）。
         td_target = advantage.unsqueeze(1) + v_s
+        # 批内标准化 advantage：只改尺度、不改相对排序。
+        # 动机：不同 batch / 训练阶段回报量级差很大，标准化后 Actor 梯度幅度更稳，利于 PPO clip。
         advantage = (advantage - advantage.mean()) / (advantage.std() + 1e-8)
 
     last_actor_loss = 0.0
@@ -302,6 +315,7 @@ def train(opt):
     game_state = FlappyBird("ppo")
     state, _, _ = game_state.step(0)
 
+    # 轨迹缓存（rollout buffer），非 DQN 式长期 replay：攒满一批后算 GAE 并更新，随即清空
     replay_memory = []
     episode_return = 0.0
     episode_len = 0
@@ -311,13 +325,17 @@ def train(opt):
     while step < opt.num_iters:
         with torch.no_grad():
             logits = model.act_logits(state)
+            # 将策略 logits 转为离散动作分布（不扇翅 / 扇翅）
             action_dist = torch.distributions.Categorical(logits=logits)
+            # 按概率采样动作（探索）；评估时用 argmax 见 evaluate()
             action_sample = action_dist.sample()
+            # 旧策略 log π(a|s)，供 PPO 重要性采样比率 ratio = π_new / π_old
             old_log_prob = action_dist.log_prob(action_sample).item()
         action = action_sample.item()
         flap_count += int(action == 1)
 
         next_state, reward, terminal = game_state.step(action)
+        # 先存轨迹，满 batch 后再事后用 GAE 估 advantage（信用分配），而非逐步即时更新
         replay_memory.append([state, action, reward, next_state, terminal, old_log_prob])
         state = next_state
         episode_return += reward
@@ -336,6 +354,7 @@ def train(opt):
 
         if len(replay_memory) >= opt.batch_size:
             batch = replay_memory[:opt.batch_size]
+            # on-policy：本批用完即弃，避免用过期策略采到的数据继续训
             replay_memory.clear()
             actor_loss, critic_loss, entropy = ppo_update(opt, model, optimizer, batch, device)
             update_count += 1

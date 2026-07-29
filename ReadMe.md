@@ -2,7 +2,7 @@
 
 用 PPO 或 DQN 训练 AI 玩 Flappy Bird。
 
-算法原理、网络结构与公式说明见：[doc/强化学习FlappyBird.md](doc/强化学习FlappyBird.md)
+算法原理、网络结构与公式说明见：[docs/001-强化学习FlappyBird.md](docs/001-强化学习FlappyBird.md)
 
 ## 环境依赖
 
