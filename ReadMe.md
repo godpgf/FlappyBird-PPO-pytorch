@@ -125,3 +125,12 @@ tensorboard --logdir tensorboard_dqn
 ```
 
 模型默认保存在 `trained_models/`。未加 `--fresh` 时，若目录中已有 checkpoint 会自动续训。
+
+## 更多的训练方式
+
+```bash
+# 将原来ppo中的cnn改成transformer结构
+python train_vit_ppo.py
+# 强迫模型利用vit学习下一个图块，以快速理解环境
+python train_autoencoder_ppo.py
+```

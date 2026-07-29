@@ -8,6 +8,7 @@ tensorboard_dqn/
 tensorboard_ppo/
 tensorboard_ppo_explore/
 tensorboard_vit_ppo/
+tensorboard_ae_vit_ppo/
 trained_models/
 __pycache__/
 .idea/
