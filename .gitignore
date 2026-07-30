@@ -12,3 +12,4 @@ tensorboard_ae_vit_ppo/
 trained_models/
 __pycache__/
 .idea/
+bak/

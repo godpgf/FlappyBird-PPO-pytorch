@@ -111,8 +111,13 @@ class FlappyBird(object):
 
     def step(self, action):
         image, reward, terminal = self.next_frame(action)
-        # 只取地面以上区域做预处理，得到 84x84 二值图
-        image = pre_processing(image[:self.screen_width, :int(self.base_y)], self.image_size, self.image_size)
+        # 裁掉小鸟左侧无用区域 + 地面以下，再 resize 成 84x84 二值图
+        # array3d 形状为 (W, H, C)；鸟 x 固定。裁起点略左于鸟身，留余量保住尾巴
+        crop_x = max(0, self.bird_x - 8)
+        image = pre_processing(
+            image[crop_x:self.screen_width, :int(self.base_y)],
+            self.image_size, self.image_size)
+
         image = torch.tensor(image)  # [1, 84, 84]
 
         # 开局或撞管/撞地重置后 frames 为空：用当前帧填满 4 槽

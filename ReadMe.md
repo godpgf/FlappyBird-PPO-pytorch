@@ -58,26 +58,26 @@ python train_dqn.py --eval --episodes 0 --fps 60
 
 ### `train_ppo.py`
 
-| 参数 | 默认值 | 说明 |
-| --- | --- | --- |
-| `--lr` | `2.5e-4` | 学习率 |
-| `--gamma` | `0.99` | 折扣因子 |
-| `--lmbda` | `0.95` | GAE 的 λ |
-| `--eps` | `0.2` | PPO clip 范围 ε |
-| `--epochs` | `4` | 每次 rollout 更新的 epoch 数 |
-| `--batch_size` | `1024` | 每次更新前的 rollout 步数 |
-| `--mini_batch_size` | `256` | 小批量大小 |
-| `--num_iters` | `2000000` | 环境总步数 |
-| `--max_grad_norm` | `0.5` | 梯度裁剪 |
-| `--entropy_coef` | `0.02` | 熵正则系数 |
-| `--vf_coef` | `0.5` | Critic 损失权重 |
-| `--init_flap_prob` | `0.2` | 初始策略扇翅概率 |
-| `--log_path` | `tensorboard_ppo` | TensorBoard 日志目录 |
-| `--saved_path` | `trained_models` | 模型保存目录 |
-| `--fps` | `0` | 游戏帧率；`0` 不限帧（训练最快）；`--eval` 时未指定则用 30 |
-| `--fresh` | `False` | 忽略已有模型，从头训练 |
-| `--eval` | `False` | 推理模式：加载模型播放，不训练 |
-| `--episodes` | `10` | 推理局数；`0` 表示一直玩 |
+| 参数                  | 默认值               | 说明                                    |
+| ------------------- | ----------------- | ------------------------------------- |
+| `--lr`              | `2.5e-4`          | 学习率                                   |
+| `--gamma`           | `0.99`            | 折扣因子                                  |
+| `--lmbda`           | `0.95`            | GAE 的 λ                               |
+| `--eps`             | `0.2`             | PPO clip 范围 ε                         |
+| `--epochs`          | `4`               | 每次 rollout 更新的 epoch 数                |
+| `--batch_size`      | `1024`            | 每次更新前的 rollout 步数                     |
+| `--mini_batch_size` | `256`             | 小批量大小                                 |
+| `--num_iters`       | `2000000`         | 环境总步数                                 |
+| `--max_grad_norm`   | `0.5`             | 梯度裁剪                                  |
+| `--entropy_coef`    | `0.02`            | 熵正则系数                                 |
+| `--vf_coef`         | `0.5`             | Critic 损失权重                           |
+| `--init_flap_prob`  | `0.2`             | 初始策略扇翅概率                              |
+| `--log_path`        | `tensorboard_ppo` | TensorBoard 日志目录                      |
+| `--saved_path`      | `trained_models`  | 模型保存目录                                |
+| `--fps`             | `0`               | 游戏帧率；`0` 不限帧（训练最快）；`--eval` 时未指定则用 30 |
+| `--fresh`           | `False`           | 忽略已有模型，从头训练                           |
+| `--eval`            | `False`           | 推理模式：加载模型播放，不训练                       |
+| `--episodes`        | `10`              | 推理局数；`0` 表示一直玩                        |
 
 示例：
 
@@ -87,26 +87,26 @@ python train_ppo.py --num_iters 500000 --batch_size 512 --fps 0 --fresh
 
 ### `train_dqn.py`
 
-| 参数 | 默认值 | 说明 |
-| --- | --- | --- |
-| `--image_size` | `84` | 输入图像边长 |
-| `--batch_size` | `32` | 回放采样 batch 大小 |
-| `--optimizer` | `rmsprop` | 优化器：`sgd` / `adam` / `rmsprop` |
-| `--lr` | `1e-4` | 学习率 |
-| `--gamma` | `0.99` | 折扣因子 |
-| `--initial_epsilon` | `1.0` | ε-greedy 初始探索率 |
-| `--final_epsilon` | `0.1` | ε-greedy 最终探索率 |
-| `--observation` | `100` | 开训前随机填回放的步数 |
-| `--exploration` | `50000` | ε 从初始衰减到最终的步数 |
-| `--num_iters` | `2000000` | 环境总步数 |
-| `--replay_memory_size` | `5000` | 回放缓冲区容量 |
-| `--target_update_freq` | `1000` | 目标网络硬更新间隔（步） |
-| `--log_path` | `tensorboard_dqn` | TensorBoard 日志目录 |
-| `--saved_path` | `trained_models` | 模型保存目录 |
-| `--fps` | `0` | 游戏帧率；`0` 不限帧（训练最快）；`--eval` 时未指定则用 30 |
-| `--fresh` | `False` | 忽略已有模型，从头训练 |
-| `--eval` | `False` | 推理模式：加载模型播放，不训练 |
-| `--episodes` | `10` | 推理局数；`0` 表示一直玩 |
+| 参数                     | 默认值               | 说明                                    |
+| ---------------------- | ----------------- | ------------------------------------- |
+| `--image_size`         | `84`              | 输入图像边长                                |
+| `--batch_size`         | `32`              | 回放采样 batch 大小                         |
+| `--optimizer`          | `rmsprop`         | 优化器：`sgd` / `adam` / `rmsprop`        |
+| `--lr`                 | `1e-4`            | 学习率                                   |
+| `--gamma`              | `0.99`            | 折扣因子                                  |
+| `--initial_epsilon`    | `1.0`             | ε-greedy 初始探索率                        |
+| `--final_epsilon`      | `0.1`             | ε-greedy 最终探索率                        |
+| `--observation`        | `100`             | 开训前随机填回放的步数                           |
+| `--exploration`        | `50000`           | ε 从初始衰减到最终的步数                         |
+| `--num_iters`          | `2000000`         | 环境总步数                                 |
+| `--replay_memory_size` | `5000`            | 回放缓冲区容量                               |
+| `--target_update_freq` | `1000`            | 目标网络硬更新间隔（步）                          |
+| `--log_path`           | `tensorboard_dqn` | TensorBoard 日志目录                      |
+| `--saved_path`         | `trained_models`  | 模型保存目录                                |
+| `--fps`                | `0`               | 游戏帧率；`0` 不限帧（训练最快）；`--eval` 时未指定则用 30 |
+| `--fresh`              | `False`           | 忽略已有模型，从头训练                           |
+| `--eval`               | `False`           | 推理模式：加载模型播放，不训练                       |
+| `--episodes`           | `10`              | 推理局数；`0` 表示一直玩                        |
 
 示例：
 
@@ -131,6 +131,4 @@ tensorboard --logdir tensorboard_dqn
 ```bash
 # 将原来ppo中的cnn改成transformer结构
 python train_vit_ppo.py
-# 强迫模型利用vit学习下一个图块，以快速理解环境
-python train_autoencoder_ppo.py
 ```
