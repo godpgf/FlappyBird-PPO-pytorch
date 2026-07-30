@@ -9,6 +9,8 @@ tensorboard_ppo/
 tensorboard_ppo_explore/
 tensorboard_vit_ppo/
 tensorboard_ae_vit_ppo/
+tensorboard_vit_ppo_explore/
+tensorboard_vit_ppo_explore_reward/
 trained_models/
 __pycache__/
 .idea/
